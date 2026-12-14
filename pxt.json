@@ -1,19 +1,23 @@
 {
     "name": "pxt-multitap-text-editor",
     "version": "0.0.4",
-    "description": "Universal text editor for micro:bit with Nokia-style multi-tap, QWERTY keyboard input, cursor navigation, Polish characters and display-independent text editing.",
+    "description": "Universal text editor for micro:bit with Nokia-style multi-tap and QWERTY keyboard input.",
     "license": "MIT",
     "dependencies": {
         "core": "*"
     },
     "files": [
+        "main.blocks",
+        "main.ts",
         "pxt-multitap-text-editor.ts",
         "README.md",
-        "icon.png",
         "_locales/pl/pxt-multitap-text-editor-strings.json"
     ],
     "testFiles": [
         "test.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
     ],
     "public": true,
     "preferredEditor": "tsprj"

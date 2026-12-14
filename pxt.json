@@ -1,7 +1,7 @@
 {
     "name": "pxt-multitap-text-editor",
-    "version": "0.0.4",
-    "description": "Universal text editor for micro:bit with Nokia-style multi-tap and QWERTY keyboard input.",
+    "version": "0.0.5",
+    "description": "Universal text editor for micro:bit with easy Nokia-style Multi-tap and QWERTY keyboard input.",
     "license": "MIT",
     "dependencies": {
         "core": "*",

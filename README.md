@@ -1,559 +1,843 @@
-
 # Multi-tap Text Editor for micro:bit
 
 ![Multi-tap Text Editor](icon.png)
 
-**Version 0.0.3**
+**Version: 0.0.5**
 
 Universal text editor for BBC micro:bit and Microsoft MakeCode.
 
-Supports traditional Nokia-style multi-tap keypads,
-full QWERTY keyboards and custom input devices.
+Supports classic mobile phone Multi-tap keyboards,
+QWERTY keyboards, cursor navigation and text editing.
 
-The library is independent of keyboard and display hardware.
+The library is independent of the physical keyboard
+and display hardware.
+
+English and Polish MakeCode blocks are included.
 
 ---
 
-# English
+## Main features
 
-## Features
-
-- Nokia-style multi-tap text input
-- Direct QWERTY keyboard input
-- Support for numeric and custom keyboards
-- Short and long key presses
+- Easy Multi-tap operation
+- Easy QWERTY operation
+- Automatic initialization
+- Standard English alphabet
+- Automatic character selection
 - Automatic character confirmation
-- Lowercase, uppercase and numeric modes
-- Full Polish character support
-- Custom character mapping
-- Cursor navigation
+- Short and long key press support
+- Lowercase and uppercase letters
+- Numeric input mode
 - Insert and overwrite modes
-- Character replacement
+- Cursor navigation
 - Delete and Backspace
-- Home and End commands
-- Display window scrolling
-- Pending character preview
-- Configurable text length
-- Configurable timing
+- Custom keyboard mapping
+- Display window and scrolling
 - Text and cursor events
-- MakeCode Blocks, JavaScript and Python
-- English and Polish block translations
+- Configurable timing
+- Configurable maximum text length
+- English and Polish blocks
+- No external hardware dependencies
 
-## Default settings
+---
 
-| Parameter | Default |
-|---|---:|
-| Long press time | 600 ms |
-| Character confirmation | 1000 ms |
-| Maximum text length | 1024 |
-| Display window width | 16 |
-| Input mode | Lowercase |
-| Edit mode | Insert |
-| Timer interval | 10 ms |
+## Installation
 
-The configurable text length limit is 8192 characters.
-Operation with 1024 characters has been tested on micro:bit V2.
+1. Open Microsoft MakeCode for micro:bit.
+2. Create a new project.
+3. Open Extensions.
+4. Enter the following repository URL:
 
-## Default keypad mapping
+https://github.com/pawelkasprowicz/pxt-multitap-text-editor
+
+5. Add the extension to your project.
+
+---
+
+# Easy operation
+
+The library provides two simple functions for beginners.
+
+No manual initialization is required.
+
+## Multi-tap keyboard
+
+```typescript
+multitapEditor.easyMultitap("2")
+```
+
+This function processes a keyboard key and returns
+the complete current text, including the character
+that is currently being edited.
+
+Supported keys:
+
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- *
+- #
+
+### Example
+
+```typescript
+let text = ""
+
+text = multitapEditor.easyMultitap("2")
+// a
+
+text = multitapEditor.easyMultitap("2")
+// b
+
+text = multitapEditor.easyMultitap("2")
+// c
+
+text = multitapEditor.easyMultitap("4")
+// cg
+
+text = multitapEditor.easyMultitap("4")
+// ch
+```
+
+The example assumes that consecutive key presses
+occur within the confirmation time.
+
+The library automatically selects the correct
+character and confirms previous characters.
+
+There is no need to define each keyboard key
+separately.
+
+### Recommended program structure
+
+```text
+WHEN ANY KEY IS PRESSED
+
+    DISPLAY (MULTITAP TEXT, KEY)
+```
+
+Pass the key returned by your physical keyboard
+directly to the easy Multi-tap function.
+
+---
+
+## QWERTY keyboard
+
+```typescript
+multitapEditor.easyQwerty("A")
+```
+
+This function inserts a character or multiple
+characters and returns the complete current text.
+
+### Example
+
+```typescript
+let text = ""
+
+text = multitapEditor.easyQwerty("H")
+// H
+
+text = multitapEditor.easyQwerty("e")
+// He
+
+text = multitapEditor.easyQwerty("llo")
+// Hello
+
+text = multitapEditor.easyQwerty(" World")
+// Hello World
+```
+
+### Recommended program structure
+
+```text
+WHEN ANY CHARACTER IS RECEIVED
+
+    DISPLAY (QWERTY TEXT, CHARACTER)
+```
+
+Both keyboard functions use the same text memory.
+
+Multi-tap and QWERTY input can be combined.
+
+---
+
+# Standard Multi-tap keyboard
 
 | Key | Characters |
-|---|---|
+|-----|------------|
+| 0 | Space, 0 |
 | 1 | . , ? ! : ; 1 |
-| 2 | a b c ą ć 2 |
-| 3 | d e f ę 3 |
+| 2 | a b c 2 |
+| 3 | d e f 3 |
 | 4 | g h i 4 |
-| 5 | j k l ł 5 |
-| 6 | m n o ń ó 6 |
-| 7 | p q r s ś 7 |
+| 5 | j k l 5 |
+| 6 | m n o 6 |
+| 7 | p q r s 7 |
 | 8 | t u v 8 |
-| 9 | w x y z ź ż 9 |
-| 0 | Space 0 |
+| 9 | w x y z 9 |
 | * | + - * / = ( ) @ % & |
-| # | Change input mode |
+| # | Change letter case |
 
-Long press on a numeric key enters its digit.
+The default keyboard uses the English alphabet.
 
-Short press on # changes letter case.
+Custom keyboard layouts can be configured
+using the advanced functions.
 
-Long press on # switches numeric mode.
+---
 
-Long press on * confirms the pending character.
+# Default settings
 
-## Multi-tap example
+| Parameter | Default value |
+|-----------|---------------|
+| Confirmation time | 1000 ms |
+| Long press time | 600 ms |
+| Maximum text length | 1024 characters |
+| Display window width | 16 characters |
+| Input mode | Lowercase |
+| Edit mode | Insert |
+| Cursor position | 0 |
+| Initial text | Empty |
 
-```typescript
-multitapEditor.init()
+All settings can be changed using advanced functions.
 
-multitapEditor.tap(MTKey.K2)
-multitapEditor.tap(MTKey.K2)
-multitapEditor.confirm()
+---
 
-serial.writeLine(multitapEditor.getText())
-```
+# Block categories
 
-Result:
+The library contains 48 public functions
+organized into seven categories.
 
-```text
-b
-```
+1. Easy operation
+2. Multi-tap keyboard
+3. Text editing
+4. Cursor
+5. Display
+6. Events
+7. Advanced
 
-## Direct keyboard example
+---
 
-Multi-tap is optional.
+# Complete function reference
 
-A QWERTY keyboard can send characters directly
-to the text editor.
+## 1. Easy operation
 
-```typescript
-multitapEditor.init()
+| Function | Description |
+|----------|-------------|
+| easyMultitap(key) | Process a Multi-tap key and return preview text |
+| easyQwerty(text) | Insert text and return current text |
+| getText() | Return confirmed text |
+| clear() | Clear all text |
+| setText(text) | Replace all text |
+| execute(command) | Execute an editor command |
 
-multitapEditor.inputCharacter("H")
-multitapEditor.inputCharacter("e")
-multitapEditor.inputCharacter("l")
-multitapEditor.inputCharacter("l")
-multitapEditor.inputCharacter("o")
+---
 
-serial.writeLine(multitapEditor.getText())
-```
+## 2. Multi-tap keyboard
 
-Result:
+| Function | Description |
+|----------|-------------|
+| setInputMode(mode) | Select lowercase, uppercase or numeric mode |
+| getInputMode() | Return current input mode |
+| confirm() | Confirm the pending character |
+| cancelCharacter() | Cancel the pending character |
 
-```text
-Hello
-```
-
-Direct keyboard input does not require automatic
-character confirmation or multi-tap processing.
-
-## MakeCode Python example
-
-```python
-multitapEditor.init()
-
-multitapEditor.input_text("Hello")
-
-multitapEditor.set_cursor(1)
-
-multitapEditor.replace_character("a")
-
-serial.write_line(multitapEditor.get_text())
-```
-
-Result:
-
-```text
-Hallo
-```
-
-## Cursor navigation
+### Input modes
 
 ```typescript
-multitapEditor.moveCursor(-1)
-multitapEditor.moveCursor(1)
-
-multitapEditor.execute(MTCommand.Home)
-multitapEditor.execute(MTCommand.End)
+MTInputMode.Lowercase
+MTInputMode.Uppercase
+MTInputMode.Numeric
 ```
 
-Cursor positions are zero-based.
-
-## Insert and overwrite
+### Example
 
 ```typescript
+multitapEditor.setInputMode(MTInputMode.Uppercase)
+
+let text = multitapEditor.easyMultitap("2")
+// A
+```
+
+---
+
+## 3. Text editing
+
+| Function | Description |
+|----------|-------------|
+| inputText(text) | Insert text at the cursor |
+| appendText(text) | Append text at the end |
+| getLength() | Return confirmed text length |
+| deleteCharacter() | Delete character at the cursor |
+| backspace() | Delete character before the cursor |
+| replaceCharacter(character) | Replace character at the cursor |
+| setEditMode(mode) | Select insert or overwrite mode |
+| getEditMode() | Return current edit mode |
+| getLastConfirmedCharacter() | Return last confirmed character |
+
+### Edit modes
+
+```typescript
+MTEditMode.Insert
+MTEditMode.Overwrite
+```
+
+### Insert example
+
+```typescript
+multitapEditor.setText("ABCD")
+multitapEditor.setCursor(2)
+
 multitapEditor.setEditMode(MTEditMode.Insert)
 
-multitapEditor.setEditMode(MTEditMode.Overwrite)
+multitapEditor.easyQwerty("X")
+
+// ABXCD
 ```
 
-## Display integration
+### Overwrite example
 
-The library does not control any specific display.
+```typescript
+multitapEditor.setText("ABCD")
+multitapEditor.setCursor(2)
 
-It provides text, cursor position and visible
-window information.
+multitapEditor.setEditMode(MTEditMode.Overwrite)
 
-The application can display the cursor using:
+multitapEditor.easyQwerty("X")
+
+// ABXD
+```
+
+---
+
+## 4. Cursor
+
+| Function | Description |
+|----------|-------------|
+| moveCursor(amount) | Move cursor by a relative amount |
+| setCursor(position) | Set absolute cursor position |
+| getCursor() | Return cursor position |
+| getCursorCharacter() | Return character at the cursor |
+| getTextBeforeCursor() | Return text before the cursor |
+| getTextAfterCursor() | Return text starting at the cursor |
+
+Cursor positions start at zero.
+
+For example:
+
+```text
+TEXT:       A B C D E
+POSITION:   0 1 2 3 4
+```
+
+Position 5 represents the end of the text.
+
+### Example
+
+```typescript
+multitapEditor.setText("ABCDE")
+multitapEditor.setCursor(2)
+
+let character = multitapEditor.getCursorCharacter()
+
+// C
+```
+
+---
+
+## 5. Display
+
+| Function | Description |
+|----------|-------------|
+| getPreviewText() | Return text including pending character |
+| getPendingCharacter() | Return pending character |
+| isPending() | Check whether a character is pending |
+| setWindowWidth(width) | Set visible window width |
+| getVisibleText() | Return visible text |
+| getVisibleCursor() | Return visible cursor position |
+| getWindowStart() | Return visible window start position |
+
+The library does not control any physical display.
+
+It can be used with:
+
+- Character LCD displays
+- OLED displays
+- TFT displays
+- LED matrix displays
+- Serial terminals
+- External display controllers
+
+### Display window example
+
+```typescript
+multitapEditor.setText("ABCDEFGHIJ")
+
+multitapEditor.setWindowWidth(4)
+
+multitapEditor.setCursor(6)
+
+let visible = multitapEditor.getVisibleText()
+
+// DEFG
+```
+
+### Cursor highlighting
+
+The display controller can use:
+
+```typescript
+multitapEditor.getVisibleCursor()
+```
+
+to highlight the current character.
+
+Possible highlighting methods:
 
 - Inverted character
 - Underline
 - Rectangle
-- Blinking character
-- Custom cursor graphics
+- Blinking cursor
+- Different foreground color
+- Different background color
+
+The highlighting method depends on the display.
+
+---
+
+## 6. Events
+
+| Function | Description |
+|----------|-------------|
+| onTextChanged(handler) | Confirmed text has changed |
+| onCursorMoved(handler) | Cursor position has changed |
+| onCharacterConfirmed(handler) | Character has been confirmed |
+| onPreviewChanged(handler) | Text preview has changed |
+
+### Example
 
 ```typescript
-multitapEditor.setWindowWidth(16)
+multitapEditor.onPreviewChanged(function () {
 
-let text = multitapEditor.getVisibleText()
+    serial.writeLine(
+        multitapEditor.getPreviewText()
+    )
 
-let cursor = multitapEditor.getVisibleCursor()
+})
 ```
 
-## Custom keypad mapping
+The preview event can be used to refresh
+an external display automatically.
+
+---
+
+## 7. Advanced
+
+| Function | Description |
+|----------|-------------|
+| init() | Reset editor and restore default settings |
+| setConfirmTime(milliseconds) | Set confirmation time |
+| setHoldTime(milliseconds) | Set long press time |
+| setMaxLength(length) | Set maximum text length |
+| setKeyCharacters(key, characters) | Configure custom key mapping |
+| getKeyCharacters(key) | Return key mapping |
+| keyDown(key) | Report physical key press |
+| keyUp(key) | Report physical key release |
+| tap(key) | Simulate short key press |
+| hold(key) | Simulate long key press |
+| inputCharacter(character) | Insert a single character |
+| update() | Manually update editor timers |
+
+### Initialization
+
+Initialization is automatic.
+
+The following function is optional:
+
+```typescript
+multitapEditor.init()
+```
+
+It resets the text, cursor and configuration
+to their default values.
+
+### Confirmation time
+
+```typescript
+multitapEditor.setConfirmTime(1000)
+```
+
+Supported range:
+
+```text
+100 - 10000 ms
+```
+
+### Long press time
+
+```typescript
+multitapEditor.setHoldTime(600)
+```
+
+Supported range:
+
+```text
+100 - 10000 ms
+```
+
+### Maximum text length
+
+```typescript
+multitapEditor.setMaxLength(1024)
+```
+
+Configurable range:
+
+```text
+1 - 8192 characters
+```
+
+The maximum practical length depends on
+available micro:bit memory and other extensions.
+
+1024 characters have been verified on physical
+micro:bit V2 hardware.
+
+### Custom keyboard mapping
 
 ```typescript
 multitapEditor.setKeyCharacters(
     MTKey.K2,
-    "abcąć2"
+    "xyz2"
 )
 ```
 
-## Events
+The key now cycles through:
 
-```typescript
-multitapEditor.onTextChanged(function () {
-    serial.writeLine(multitapEditor.getText())
-})
-
-multitapEditor.onCursorMoved(function () {
-    serial.writeNumber(multitapEditor.getCursor())
-})
-
-multitapEditor.onPreviewChanged(function () {
-    serial.writeLine(multitapEditor.getPreviewText())
-})
-
-multitapEditor.onCharacterConfirmed(function () {
-    serial.writeLine(
-        multitapEditor.getLastConfirmedCharacter()
-    )
-})
+```text
+x -> y -> z -> 2 -> x
 ```
 
-## API reference
+### Physical key press and release
 
-### Setup
+```typescript
+multitapEditor.keyDown(MTKey.K2)
+```
 
-- init()
-- setHoldTime(milliseconds)
-- setConfirmTime(milliseconds)
-- setMaxLength(length)
-- setInputMode(mode)
-- setEditMode(mode)
+```typescript
+multitapEditor.keyUp(MTKey.K2)
+```
 
-### Keyboard
+These functions allow automatic detection
+of short and long physical key presses.
 
-- keyDown(key)
-- keyUp(key)
-- tap(key)
-- hold(key)
-- inputCharacter(character)
-- inputText(value)
-- execute(command)
+Do not use tap() or easyMultitap() for the
+same physical key event when using keyDown()
+and keyUp().
 
-### Cursor
+### Long press simulation
 
-- moveCursor(steps)
-- setCursor(position)
-- getCursor()
-- getCursorCharacter()
-- replaceCharacter(character)
+```typescript
+multitapEditor.hold(MTKey.K2)
+```
 
-### Text
+Result:
 
-- getText()
-- setText(value)
-- appendText(value)
-- clear()
-- getLength()
-- deleteCharacter()
-- backspace()
-- confirm()
+```text
+2
+```
 
-### Display
+The easy Multi-tap function processes short
+key presses only.
 
-- getPreviewText()
-- getPendingCharacter()
-- isPending()
-- setWindowWidth(width)
-- getVisibleText()
-- getVisibleCursor()
-- getWindowStart()
-- getTextBeforeCursor()
-- getTextAfterCursor()
+Physical long press detection requires
+key press and key release information.
 
-### Events
+---
 
-- onTextChanged(handler)
-- onCursorMoved(handler)
-- onCharacterConfirmed(handler)
-- onPreviewChanged(handler)
+# Editor commands
 
-### Advanced
+The execute() function supports the following commands.
 
-- setKeyCharacters(key, characters)
-- getKeyCharacters(key)
-- getInputMode()
-- getEditMode()
-- getLastConfirmedCharacter()
-- cancelCharacter()
-- update()
+| Command | Description |
+|---------|-------------|
+| MTCommand.Left | Move cursor left |
+| MTCommand.Right | Move cursor right |
+| MTCommand.Up | Move cursor backward by window width |
+| MTCommand.Down | Move cursor forward by window width |
+| MTCommand.Home | Move cursor to beginning |
+| MTCommand.End | Move cursor to end |
+| MTCommand.Confirm | Confirm pending character |
+| MTCommand.Delete | Delete character at cursor |
+| MTCommand.Backspace | Delete previous character |
+| MTCommand.Space | Insert space |
+| MTCommand.Enter | Insert newline |
+| MTCommand.ChangeCase | Change letter case |
+| MTCommand.ChangeEditMode | Change edit mode |
+| MTCommand.Clear | Clear text |
 
-## Hardware compatibility
+### Example
 
-The library can be integrated with:
+```typescript
+multitapEditor.easyQwerty("Hello")
 
-- Numeric 3x4 keypads
-- Matrix 4x4 keypads
-- I2C QWERTY keyboards
-- External keyboard controllers
-- Rotary encoders
-- Joysticks
+multitapEditor.execute(MTCommand.Backspace)
+
+// Hell
+```
+
+---
+
+# Confirmed text and preview text
+
+The library distinguishes between confirmed
+text and the character currently being edited.
+
+```typescript
+multitapEditor.getText()
+```
+
+Returns confirmed text only.
+
+```typescript
+multitapEditor.getPreviewText()
+```
+
+Returns confirmed text together with the
+currently edited character.
+
+```typescript
+multitapEditor.easyMultitap("2")
+```
+
+Processes a key and returns preview text.
+
+For live display updates, use preview text.
+
+For saving or sending finished text, confirm
+the pending character first:
+
+```typescript
+multitapEditor.confirm()
+
+let finishedText = multitapEditor.getText()
+```
+
+---
+
+# Supported hardware
+
+The library is designed to work independently
+of keyboard and display hardware.
+
+Possible keyboard types:
+
+- 3x4 matrix keyboard
+- 4x4 matrix keyboard
+- Analog keyboard
+- I2C keyboard
+- QWERTY keyboard
+- Infrared remote control
+- External serial keyboard
 - Custom buttons
-- OLED displays
-- LCD character displays
-- TFT displays
-- LED matrix displays
 
-Separate hardware drivers may be required.
+A separate hardware driver must provide
+the received key or character.
 
-## Hardware test results
+---
 
-Tested on BBC micro:bit V2.
+# Test results
 
-Library version: 0.0.3
+## Version 0.0.5
+
+Tested on physical BBC micro:bit V2.
 
 | Parameter | Result |
-|---|---:|
-| Test groups | 25 |
-| Total tests | 199 |
-| Passed | 199 |
+|-----------|--------|
+| Test groups | 24 |
+| Total tests | 223 |
+| Passed | 223 |
 | Failed | 0 |
-| Success rate | 100% |
+| Result | PASS |
 
-### Performance
+### Performance tests
 
 | Operation | Time |
-|---|---:|
-| Write 1024 ASCII characters | 645 ms |
-| Delete 1024 ASCII characters | 344 ms |
-| Write 1024 Polish characters | 697 ms |
-| Delete 1024 Polish characters | 357 ms |
+|-----------|------|
+| QWERTY write 1024 characters | 658 ms |
+| QWERTY delete 1024 characters | 325 ms |
+| Multi-tap write 1024 characters | 1749 ms |
+| Multi-tap delete 1024 characters | 334 ms |
 | Character errors | 0 |
 
-All lowercase and uppercase Polish letters passed
-the multi-tap and direct input tests.
+### Verified functionality
+
+- Automatic initialization
+- Standard keyboard mapping
+- Easy Multi-tap operation
+- Easy QWERTY operation
+- All default Multi-tap characters
+- Uppercase letters
+- Invalid key handling
+- Mixed keyboard input
+- Automatic confirmation
+- Short and long press processing
+- Numeric input mode
+- Cursor navigation
+- Insert and overwrite
+- Delete and Backspace
+- Display window
+- Custom keyboard mapping
+- Maximum length
+- Cancel and clear
+- Editor commands
+- Events
+- Manual update
+- 1024-character stress tests
+
+Hardware-specific keyboard and display
+integration tests are separate from the
+editor diagnostic tests.
 
 ---
 
-# Polski
+# Polish documentation
 
-## Uniwersalny edytor tekstu dla micro:bit
+## Edytor tekstu Multi-tap
 
-Biblioteka umożliwia wprowadzanie i edycję tekstu
-za pomocą klawiatur numerycznych, tekstowych
-oraz innych urządzeń wejściowych.
+Uniwersalna biblioteka do wprowadzania
+i edycji tekstu dla micro:bit.
 
-Mechanizm Multi-tap działa podobnie jak w starszych
-telefonach komórkowych Nokia.
+Biblioteka obsluguje klasyczna klawiature
+telefoniczna Multi-tap oraz klawiature QWERTY.
 
-Korzystanie z Multi-tap nie jest obowiązkowe.
+Domyslnie wykorzystywany jest alfabet angielski.
 
-Biblioteka może pracować jako samodzielny edytor
-tekstu z pełną klawiaturą QWERTY.
+Polskie tlumaczenia blokow sa dostepne
+w Microsoft MakeCode.
 
-## Funkcje
+## Prosta obsluga
 
-- Wprowadzanie tekstu metodą Multi-tap
-- Bezpośrednie wprowadzanie tekstu
-- Obsługa klawiatur QWERTY
-- Obsługa klawiatur numerycznych
-- Krótkie i długie naciśnięcia
-- Automatyczne zatwierdzanie znaków
-- Małe i wielkie litery
-- Tryb numeryczny
-- Wszystkie polskie znaki
-- Własne przypisania znaków do klawiszy
-- Przesuwanie kursora
-- Wstawianie znaków
-- Nadpisywanie znaków
-- Zamiana znaków
-- Usuwanie znaków
-- Przewijanie tekstu
-- Podgląd edytowanego znaku
-- Zdarzenia programowe
-- Regulacja parametrów czasowych
-- Regulacja maksymalnej długości tekstu
-- Polskie i angielskie bloki MakeCode
+Do podstawowego dzialania wystarczy jeden blok.
 
-## Polskie znaki
+### Klawiatura Multi-tap
 
-Małe litery:
-
-```text
-ą ć ę ł ń ó ś ź ż
-```
-
-Wielkie litery:
-
-```text
-Ą Ć Ę Ł Ń Ó Ś Ź Ż
-```
-
-Wszystkie polskie znaki są obsługiwane zarówno
-przez Multi-tap, jak i bezpośrednie wprowadzanie tekstu.
-
-## Parametry domyślne
-
-| Parametr | Wartość |
-|---|---:|
-| Długie naciśnięcie | 600 ms |
-| Zatwierdzenie znaku | 1000 ms |
-| Maksymalna długość tekstu | 1024 |
-| Szerokość okna | 16 |
-| Tryb wprowadzania | Małe litery |
-| Tryb edycji | Wstawianie |
-
-Maksymalny konfigurowalny limit wynosi 8192 znaków.
-
-Praca z 1024 znakami została potwierdzona
-testami na fizycznym micro:bit V2.
-
-## Klawiatura tekstowa
-
-W przypadku pełnej klawiatury tekstowej nie trzeba
-korzystać z mechanizmu Multi-tap.
-
-Odebrane znaki można przekazywać bezpośrednio
-do edytora.
+Przekaz numer nacisnietego klawisza
+do funkcji:
 
 ```typescript
-multitapEditor.init()
-
-multitapEditor.inputCharacter("W")
-multitapEditor.inputCharacter("i")
-multitapEditor.inputCharacter("t")
-multitapEditor.inputCharacter("a")
-multitapEditor.inputCharacter("j")
+multitapEditor.easyMultitap("2")
 ```
 
-Można również wprowadzać całe słowa lub zdania.
+Funkcja automatycznie:
+
+- Rozpoznaje klawisz.
+- Wybiera odpowiednia litere.
+- Zlicza kolejne nacisniecia.
+- Zatwierdza poprzedni znak.
+- Aktualizuje tekst.
+- Zwraca caly aktualny tekst.
+
+### Przyklad
+
+| Klawisz | Tekst |
+|---------|-------|
+| 2 | a |
+| 2 | b |
+| 2 | c |
+| 4 | cg |
+| 4 | ch |
+
+### Klawiatura QWERTY
 
 ```typescript
-multitapEditor.inputText("Zażółć gęślą jaźń")
+multitapEditor.easyQwerty("Hello")
 ```
 
-## Obsługa kursora
+Funkcja wprowadza tekst i zwraca
+aktualna zawartosc edytora.
 
-```typescript
-multitapEditor.moveCursor(-1)
-multitapEditor.moveCursor(1)
-```
+Nie trzeba inicjalizowac biblioteki.
 
-Zmiana znaku znajdującego się pod kursorem:
+## Ustawienia zaawansowane
 
-```typescript
-multitapEditor.replaceCharacter("A")
-```
+Domyslne ustawienia:
 
-Usunięcie znaku pod kursorem:
+- Czas zatwierdzenia: 1000 ms.
+- Czas przytrzymania: 600 ms.
+- Maksymalna dlugosc: 1024 znaki.
+- Szerokosc okna: 16 znakow.
+- Male litery.
+- Tryb wstawiania.
 
-```typescript
-multitapEditor.deleteCharacter()
-```
-
-Usunięcie znaku przed kursorem:
-
-```typescript
-multitapEditor.backspace()
-```
-
-## Współpraca z wyświetlaczami
-
-Biblioteka nie jest związana z konkretnym
-wyświetlaczem.
-
-Może współpracować z wyświetlaczami:
-
-- LCD1602
-- LCD2004
-- OLED SSD1306
-- OLED SSD1309
-- OLED SH1106
-- TFT ST7735
-- TFT ST7789
-- Matrycami LED
-- Innymi wyświetlaczami
-
-Program użytkownika odpowiada za wyświetlanie
-tekstu oraz graficzne przedstawienie kursora.
-
-Kursor może być wyświetlany jako podkreślenie,
-prostokąt, migający znak lub odwrócone kolory.
-
-## Przewijanie tekstu
-
-Przykład dla wyświetlacza o szerokości 16 znaków:
-
-```typescript
-multitapEditor.setWindowWidth(16)
-
-let tekst = multitapEditor.getVisibleText()
-
-let kursor = multitapEditor.getVisibleCursor()
-```
-
-Biblioteka automatycznie przesuwa widoczne
-okno tekstu podczas poruszania kursorem.
-
-## Wyniki testów
-
-Platforma: BBC micro:bit V2
-
-Wersja biblioteki: 0.0.3
-
-| Parametr | Wynik |
-|---|---:|
-| Grupy testowe | 25 |
-| Liczba testów | 199 |
-| Testy zaliczone | 199 |
-| Błędy | 0 |
-| Skuteczność | 100% |
-
-### Wydajność
-
-| Operacja | Czas |
-|---|---:|
-| Zapis 1024 znaków ASCII | 645 ms |
-| Usunięcie 1024 znaków ASCII | 344 ms |
-| Zapis 1024 polskich znaków | 697 ms |
-| Usunięcie 1024 polskich znaków | 357 ms |
-| Błędy danych | 0 |
+Ustawienia mozna zmienic w kategorii
+Zaawansowane.
 
 ---
 
-## Changelog
+# Changelog
 
-### Version 0.0.3
+## v0.0.5
 
-- Added explicit Polish uppercase conversion.
-- Added tests for all Polish letters.
-- Added custom uppercase mapping tests.
-- Added Polish text editing tests.
-- Added Polish character stress tests.
-- Passed 199 of 199 hardware tests.
+- Added Easy operation category.
+- Added easyMultitap() function.
+- Added easyQwerty() function.
+- Simplified keyboard integration.
+- Standard English Multi-tap keyboard.
+- Removed special Polish uppercase conversion.
+- Moved timing settings to Advanced.
+- Moved low-level keyboard functions to Advanced.
+- Updated English and Polish blocks.
+- Retained previous public function names.
+- Updated diagnostic tests.
+- 223 of 223 tests passed on micro:bit V2.
 
-### Version 0.0.2
+## v0.0.4
 
-- Fixed variable initialization.
-- Fixed undefined keypad mapping.
-- Added safe automatic initialization.
-- Improved hardware stability.
+- Improved MakeCode project import compatibility.
+- Moved library source to a dedicated TypeScript file.
+- Updated project configuration.
+- 199 of 199 diagnostic tests passed.
 
-### Version 0.0.1
+## v0.0.3
 
-- Initial implementation.
-- Multi-tap text input.
-- Direct keyboard input.
-- Cursor and text editing.
-- Display window management.
+- Improved character handling.
+- Extended diagnostic tests.
+- 199 of 199 diagnostic tests passed.
+
+## v0.0.2
+
+- Improved automatic initialization.
+- Improved internal memory initialization.
+- Improved background timer operation.
+
+## v0.0.1
+
+- Initial library implementation.
 
 ---
 
-## License
+# Author
+
+Pawel Kasprowicz
+
+# License
 
 MIT
+
+---
 
 ## Supported targets
 
 * for PXT/microbit
 
+<script src="https://makecode.com/gh-pages-embed.js"></script>
+<script>
+makeCodeRender("{{ site.makecode.home_url }}", "{{ site.github.owner_name }}/{{ site.github.repository_name }}");
+</script>

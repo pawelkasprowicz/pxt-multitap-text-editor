@@ -1,4 +1,3 @@
-
 enum MTKey {
     //% block="0"
     K0 = 0,
@@ -27,11 +26,11 @@ enum MTKey {
 }
 
 enum MTInputMode {
-    //% block="abc"
+    //% block="lowercase"
     Lowercase = 0,
-    //% block="ABC"
+    //% block="uppercase"
     Uppercase = 1,
-    //% block="123"
+    //% block="numeric"
     Numeric = 2
 }
 
@@ -43,9 +42,9 @@ enum MTEditMode {
 }
 
 enum MTCommand {
-    //% block="left"
+    //% block="cursor left"
     Left = 0,
-    //% block="right"
+    //% block="cursor right"
     Right = 1,
     //% block="home"
     Home = 2,
@@ -67,19 +66,22 @@ enum MTCommand {
     ChangeEditMode = 10,
     //% block="clear"
     Clear = 11,
-    //% block="up"
+    //% block="cursor up"
     Up = 12,
-    //% block="down"
+    //% block="cursor down"
     Down = 13
 }
 
-//% color=#8050A0 icon="\uf11c"
+//% color=#8844AA
+//% icon="\uf11c"
+//% weight=85
 //% block="Multi-tap Text Editor"
-//% groups=['Setup', 'Keyboard', 'Cursor', 'Text', 'Display', 'Events', 'Advanced']
+//% groups='["Easy operation","Multi-tap keyboard","Text editing","Cursor","Display","Events","Advanced"]'
 namespace multitapEditor {
 
     // ========================================
-    // VERSION 0.0.3
+    // MULTITAP TEXT EDITOR
+    // VERSION 0.0.5
     // ========================================
 
     let initialized: boolean
@@ -144,19 +146,40 @@ namespace multitapEditor {
         keyMap = [
             " 0",
             ".,?!:;1",
-            "abcąć2",
-            "defę3",
+            "abc2",
+            "def3",
             "ghi4",
-            "jklł5",
-            "mnońó6",
-            "pqrsś7",
+            "jkl5",
+            "mno6",
+            "pqrs7",
             "tuv8",
-            "wxyzźż9",
+            "wxyz9",
             "+-*/=()@%&",
             "#"
         ]
 
         initialized = true
+    }
+
+    function startWorker(): void {
+
+        if (workerStarted) {
+            return
+        }
+
+        workerStarted = true
+
+        control.inBackground(function () {
+
+            while (true) {
+
+                if (initialized) {
+                    processTimers()
+                }
+
+                basic.pause(10)
+            }
+        })
     }
 
     function ensureInitialized(): void {
@@ -169,203 +192,77 @@ namespace multitapEditor {
     }
 
     // ========================================
-    // POLISH UPPERCASE CONVERSION
+    // EVENTS
     // ========================================
 
-    function uppercaseCharacter(
-        character: string
-    ): string {
-
-        switch (character) {
-
-            case "ą":
-                return "Ą"
-
-            case "ć":
-                return "Ć"
-
-            case "ę":
-                return "Ę"
-
-            case "ł":
-                return "Ł"
-
-            case "ń":
-                return "Ń"
-
-            case "ó":
-                return "Ó"
-
-            case "ś":
-                return "Ś"
-
-            case "ź":
-                return "Ź"
-
-            case "ż":
-                return "Ż"
-
-            default:
-                return character.toUpperCase()
-        }
+    function emitTextChanged(): void {
+        control.raiseEvent(29700, 1)
     }
 
-    function uppercaseText(
-        value: string
-    ): string {
+    function emitCursorMoved(): void {
+        control.raiseEvent(29700, 2)
+    }
 
-        let result = ""
+    function emitCharacterConfirmed(): void {
+        control.raiseEvent(29700, 3)
+    }
 
-        for (let i = 0; i < value.length; i++) {
-
-            result += uppercaseCharacter(
-                value.charAt(i)
-            )
-        }
-
-        return result
+    function emitPreviewChanged(): void {
+        control.raiseEvent(29700, 4)
     }
 
     // ========================================
     // INTERNAL FUNCTIONS
     // ========================================
 
-    function limit(
-        value: number,
-        minimum: number,
-        maximum: number
-    ): number {
-
-        return Math.max(
-            minimum,
-            Math.min(maximum, value)
-        )
+    function validKey(key: number): boolean {
+        return key >= 0 && key <= 11
     }
 
-    function emit(event: number): void {
-        control.raiseEvent(29700, event)
-    }
+    function clampCursor(position: number): number {
 
-    function resetPending(): void {
+        position = Math.floor(position)
 
-        pendingKey = -1
-        pendingIndex = 0
-        pendingChar = ""
-        pendingTime = 0
-    }
-
-    function resetPressed(): void {
-
-        pressedKey = -1
-        pressedTime = 0
-        holdHandled = false
-    }
-
-    function updateWindow(): void {
-
-        if (cursor < windowStart) {
-            windowStart = cursor
+        if (position < 0) {
+            position = 0
         }
 
-        if (cursor >= windowStart + windowWidth) {
-            windowStart = cursor - windowWidth + 1
+        if (position > content.length) {
+            position = content.length
         }
 
-        windowStart = limit(
-            windowStart,
-            0,
-            Math.max(
-                0,
-                content.length - windowWidth + 1
-            )
-        )
+        return position
     }
 
-    function notifyText(): void {
-
-        updateWindow()
-        emit(1)
-    }
-
-    function notifyCursor(): void {
-
-        updateWindow()
-        emit(2)
-    }
-
-    function canWrite(): boolean {
-
-        if (
-            editMode == MTEditMode.Overwrite &&
-            cursor < content.length
-        ) {
-            return true
-        }
-
-        return content.length < maxLength
-    }
-
-    function writeCharacter(
-        character: string
-    ): boolean {
+    function uppercaseCharacter(character: string): string {
 
         if (character.length == 0) {
-            return false
+            return ""
         }
 
-        if (!canWrite()) {
-            return false
+        let code = character.charCodeAt(0)
+
+        if (code >= 97 && code <= 122) {
+            return String.fromCharCode(code - 32)
         }
 
-        let nextPosition = cursor
-
-        if (
-            editMode == MTEditMode.Overwrite &&
-            cursor < content.length
-        ) {
-            nextPosition = cursor + 1
-        }
-
-        content =
-            content.substr(0, cursor) +
-            character.charAt(0) +
-            content.substr(nextPosition)
-
-        cursor += 1
-
-        lastConfirmed = character.charAt(0)
-
-        notifyText()
-        notifyCursor()
-
-        emit(3)
-
-        return true
+        return character
     }
 
-    function commitPending(): void {
+    function uppercaseText(text: string): string {
 
-        if (
-            pendingKey < 0 ||
-            pendingChar.length == 0
-        ) {
-            return
+        let result = ""
+
+        for (let i = 0; i < text.length; i++) {
+            result += uppercaseCharacter(text.charAt(i))
         }
 
-        let character = pendingChar
-
-        resetPending()
-
-        writeCharacter(character)
-
-        emit(4)
+        return result
     }
 
-    function charactersForKey(
-        key: number
-    ): string {
+    function charactersForKey(key: number): string {
 
-        if (key < 0 || key >= keyMap.length) {
+        if (!validKey(key)) {
             return ""
         }
 
@@ -378,34 +275,197 @@ namespace multitapEditor {
         return characters
     }
 
+    function stringToKey(key: string): number {
+
+        if (key == "0") return 0
+        if (key == "1") return 1
+        if (key == "2") return 2
+        if (key == "3") return 3
+        if (key == "4") return 4
+        if (key == "5") return 5
+        if (key == "6") return 6
+        if (key == "7") return 7
+        if (key == "8") return 8
+        if (key == "9") return 9
+        if (key == "*") return 10
+        if (key == "#") return 11
+
+        return -1
+    }
+
+    function resetPending(): void {
+
+        pendingKey = -1
+        pendingIndex = 0
+        pendingChar = ""
+        pendingTime = 0
+    }
+
+    function previewInternal(): string {
+
+        if (pendingKey < 0) {
+            return content
+        }
+
+        if (editMode == MTEditMode.Overwrite &&
+            cursor < content.length) {
+
+            return content.substr(0, cursor) +
+                pendingChar +
+                content.substr(cursor + 1)
+        }
+
+        if (content.length >= maxLength) {
+            return content
+        }
+
+        return content.substr(0, cursor) +
+            pendingChar +
+            content.substr(cursor)
+    }
+
+    function updateWindow(): void {
+
+        let length = previewInternal().length
+
+        if (windowWidth < 1) {
+            windowWidth = 1
+        }
+
+        if (cursor < windowStart) {
+            windowStart = cursor
+        }
+
+        if (cursor >= windowStart + windowWidth) {
+            windowStart = cursor - windowWidth + 1
+        }
+
+        let maximumStart = length - windowWidth + 1
+
+        if (maximumStart < 0) {
+            maximumStart = 0
+        }
+
+        if (windowStart > maximumStart) {
+            windowStart = maximumStart
+        }
+
+        if (windowStart < 0) {
+            windowStart = 0
+        }
+    }
+
+    function canWriteCharacter(): boolean {
+
+        if (editMode == MTEditMode.Overwrite &&
+            cursor < content.length) {
+
+            return true
+        }
+
+        return content.length < maxLength
+    }
+
+    function writeCharacter(character: string): boolean {
+
+        if (character.length == 0) {
+            return false
+        }
+
+        character = character.charAt(0)
+
+        if (!canWriteCharacter()) {
+            return false
+        }
+
+        if (editMode == MTEditMode.Overwrite &&
+            cursor < content.length) {
+
+            content =
+                content.substr(0, cursor) +
+                character +
+                content.substr(cursor + 1)
+
+        } else {
+
+            content =
+                content.substr(0, cursor) +
+                character +
+                content.substr(cursor)
+        }
+
+        cursor += 1
+
+        lastConfirmed = character
+
+        updateWindow()
+
+        emitTextChanged()
+        emitCursorMoved()
+        emitCharacterConfirmed()
+        emitPreviewChanged()
+
+        return true
+    }
+
+    function commitPending(): void {
+
+        if (pendingKey < 0) {
+            return
+        }
+
+        let character = pendingChar
+
+        resetPending()
+
+        if (!writeCharacter(character)) {
+            updateWindow()
+            emitPreviewChanged()
+        }
+    }
+
+    function cancelPendingInternal(): void {
+
+        if (pendingKey < 0) {
+            return
+        }
+
+        resetPending()
+
+        updateWindow()
+        emitPreviewChanged()
+    }
+
+    function changeCaseInternal(): void {
+
+        commitPending()
+
+        if (inputMode == MTInputMode.Lowercase) {
+
+            inputMode = MTInputMode.Uppercase
+
+        } else {
+
+            inputMode = MTInputMode.Lowercase
+        }
+
+        emitPreviewChanged()
+    }
+
     function shortPress(key: number): void {
 
-        if (key < 0 || key > 11) {
+        if (!validKey(key)) {
             return
         }
 
         if (key == MTKey.Hash) {
 
-            commitPending()
-
-            if (inputMode == MTInputMode.Lowercase) {
-
-                inputMode = MTInputMode.Uppercase
-
-            } else {
-
-                inputMode = MTInputMode.Lowercase
-            }
-
-            emit(4)
-
+            changeCaseInternal()
             return
         }
 
-        if (
-            inputMode == MTInputMode.Numeric &&
-            key <= 9
-        ) {
+        if (inputMode == MTInputMode.Numeric &&
+            key >= 0 && key <= 9) {
 
             commitPending()
 
@@ -422,46 +482,60 @@ namespace multitapEditor {
 
         if (pendingKey == key) {
 
-            pendingIndex =
-                (pendingIndex + 1) %
-                characters.length
+            pendingIndex += 1
+
+            if (pendingIndex >= characters.length) {
+                pendingIndex = 0
+            }
+
+            pendingChar = characters.charAt(pendingIndex)
+            pendingTime = input.runningTime()
 
         } else {
 
             commitPending()
 
-            if (!canWrite()) {
+            if (!canWriteCharacter()) {
                 return
             }
 
             pendingKey = key
             pendingIndex = 0
+            pendingChar = characters.charAt(0)
+            pendingTime = input.runningTime()
         }
 
-        pendingChar =
-            characters.charAt(pendingIndex)
+        updateWindow()
 
-        pendingTime = input.runningTime()
-
-        emit(4)
+        emitPreviewChanged()
     }
 
     function longPress(key: number): void {
 
+        if (!validKey(key)) {
+            return
+        }
+
         if (key >= 0 && key <= 9) {
 
             if (pendingKey == key) {
-
                 resetPending()
-
             } else {
-
                 commitPending()
             }
 
             writeCharacter("" + key)
 
-        } else if (key == MTKey.Hash) {
+            return
+        }
+
+        if (key == MTKey.Star) {
+
+            commitPending()
+            return
+        }
+
+        if (key == MTKey.Hash) {
 
             commitPending()
 
@@ -474,310 +548,159 @@ namespace multitapEditor {
                 inputMode = MTInputMode.Numeric
             }
 
-        } else if (key == MTKey.Star) {
-
-            commitPending()
+            emitPreviewChanged()
         }
-
-        emit(4)
     }
 
     function processTimers(): void {
 
-        if (!initialized) {
-            return
-        }
-
         let now = input.runningTime()
 
-        if (
-            pressedKey >= 0 &&
-            !holdHandled
-        ) {
+        if (pressedKey >= 0 &&
+            !holdHandled &&
+            now - pressedTime >= holdTime) {
 
-            if (now - pressedTime >= holdTime) {
+            holdHandled = true
 
-                holdHandled = true
-
-                longPress(pressedKey)
-            }
+            longPress(pressedKey)
         }
 
-        if (
-            pendingKey >= 0 &&
-            pressedKey < 0
-        ) {
-
-            if (now - pendingTime >= confirmTime) {
-
-                commitPending()
-            }
-        }
-    }
-
-    function startWorker(): void {
-
-        if (workerStarted) {
-            return
-        }
-
-        workerStarted = true
-
-        control.inBackground(function () {
-
-            while (true) {
-
-                processTimers()
-
-                basic.pause(10)
-            }
-        })
-    }
-
-    // ========================================
-    // SETUP
-    // ========================================
-
-    //% blockId=mt_editor_init
-    //% block="initialize text editor"
-    //% group="Setup" weight=100
-    export function init(): void {
-
-        initializeVariables()
-
-        startWorker()
-
-        notifyText()
-        notifyCursor()
-
-        emit(4)
-    }
-
-    //% blockId=mt_editor_hold_time
-    //% block="set long press time $milliseconds ms"
-    //% milliseconds.defl=600
-    //% milliseconds.min=100 milliseconds.max=5000
-    //% group="Setup" weight=90
-    export function setHoldTime(
-        milliseconds: number
-    ): void {
-
-        ensureInitialized()
-
-        holdTime = limit(
-            milliseconds,
-            100,
-            5000
-        )
-    }
-
-    //% blockId=mt_editor_confirm_time
-    //% block="set character confirmation time $milliseconds ms"
-    //% milliseconds.defl=1000
-    //% milliseconds.min=100 milliseconds.max=10000
-    //% group="Setup" weight=89
-    export function setConfirmTime(
-        milliseconds: number
-    ): void {
-
-        ensureInitialized()
-
-        confirmTime = limit(
-            milliseconds,
-            100,
-            10000
-        )
-    }
-
-    //% blockId=mt_editor_max_length
-    //% block="set maximum text length $length"
-    //% length.defl=1024
-    //% length.min=1 length.max=8192
-    //% group="Setup" weight=88
-    export function setMaxLength(
-        length: number
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        maxLength = limit(length, 1, 8192)
-
-        if (content.length > maxLength) {
-
-            content = content.substr(
-                0,
-                maxLength
-            )
-
-            cursor = Math.min(
-                cursor,
-                content.length
-            )
-
-            notifyText()
-            notifyCursor()
-        }
-    }
-
-    //% blockId=mt_editor_input_mode
-    //% block="set input mode $mode"
-    //% group="Setup" weight=87
-    export function setInputMode(
-        mode: MTInputMode
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        inputMode = mode
-
-        emit(4)
-    }
-
-    //% blockId=mt_editor_edit_mode
-    //% block="set edit mode $mode"
-    //% group="Setup" weight=86
-    export function setEditMode(
-        mode: MTEditMode
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        editMode = mode
-
-        emit(4)
-    }
-
-    // ========================================
-    // KEYBOARD
-    // ========================================
-
-    //% blockId=mt_editor_key_down
-    //% block="key $key pressed"
-    //% group="Keyboard" weight=100
-    export function keyDown(key: MTKey): void {
-
-        ensureInitialized()
-
-        if (key < 0 || key > 11) {
-            return
-        }
-
-        if (pressedKey == key) {
-            return
-        }
-
-        if (pressedKey >= 0) {
-            keyUp(pressedKey)
-        }
-
-        processTimers()
-
-        if (
-            pendingKey >= 0 &&
-            pendingKey != key
-        ) {
+        if (pendingKey >= 0 &&
+            pressedKey < 0 &&
+            now - pendingTime >= confirmTime) {
 
             commitPending()
         }
+    }
 
-        pressedKey = key
-        pressedTime = input.runningTime()
+    // ========================================
+    // EASY OPERATION
+    // ========================================
+
+    /**
+     * Processes any multitap key and returns
+     * the complete current text with preview.
+     */
+    //% blockId=mt_easy_multitap
+    //% block="Multi-tap text key %key"
+    //% key.defl="2"
+    //% group="Easy operation"
+    //% weight=100
+    export function easyMultitap(key: string): string {
+
+        ensureInitialized()
+
+        processTimers()
+
+        let number = stringToKey(key)
+
+        if (number >= 0) {
+            shortPress(number)
+        }
+
+        return previewInternal()
+    }
+
+    /**
+     * Inserts a character or text and returns
+     * the complete current text.
+     */
+    //% blockId=mt_easy_qwerty
+    //% block="QWERTY text input %text"
+    //% text.defl="A"
+    //% group="Easy operation"
+    //% weight=99
+    export function easyQwerty(text: string): string {
+
+        ensureInitialized()
+
+        inputText(text)
+
+        return previewInternal()
+    }
+
+    /**
+     * Returns the confirmed text.
+     */
+    //% block="get text"
+    //% group="Easy operation"
+    //% weight=98
+    export function getText(): string {
+
+        ensureInitialized()
+
+        processTimers()
+
+        return content
+    }
+
+    /**
+     * Clears all text.
+     */
+    //% block="clear text"
+    //% group="Easy operation"
+    //% weight=97
+    export function clear(): void {
+
+        ensureInitialized()
+
+        content = ""
+        cursor = 0
+        windowStart = 0
+        lastConfirmed = ""
+
+        resetPending()
+
+        pressedKey = -1
+        pressedTime = 0
         holdHandled = false
+
+        emitTextChanged()
+        emitCursorMoved()
+        emitPreviewChanged()
     }
 
-    //% blockId=mt_editor_key_up
-    //% block="key $key released"
-    //% group="Keyboard" weight=99
-    export function keyUp(key: MTKey): void {
+    /**
+     * Replaces the complete text.
+     */
+    //% block="set text %text"
+    //% text.defl="Hello"
+    //% group="Easy operation"
+    //% weight=96
+    export function setText(text: string): void {
 
         ensureInitialized()
 
-        if (pressedKey != key) {
-            return
+        resetPending()
+
+        pressedKey = -1
+        pressedTime = 0
+        holdHandled = false
+
+        if (text.length > maxLength) {
+            text = text.substr(0, maxLength)
         }
 
-        processTimers()
+        content = text
 
-        let wasLong = holdHandled
+        cursor = content.length
 
-        resetPressed()
+        lastConfirmed = ""
 
-        if (!wasLong) {
-            shortPress(key)
-        }
+        updateWindow()
+
+        emitTextChanged()
+        emitCursorMoved()
+        emitPreviewChanged()
     }
 
-    //% blockId=mt_editor_tap
-    //% block="short press key $key"
-    //% group="Keyboard" weight=98
-    export function tap(key: MTKey): void {
-
-        ensureInitialized()
-
-        processTimers()
-
-        shortPress(key)
-    }
-
-    //% blockId=mt_editor_hold
-    //% block="long press key $key"
-    //% group="Keyboard" weight=97
-    export function hold(key: MTKey): void {
-
-        ensureInitialized()
-
-        processTimers()
-
-        longPress(key)
-    }
-
-    //% blockId=mt_editor_character
-    //% block="input character $character"
-    //% character.defl="A"
-    //% group="Keyboard" weight=96
-    export function inputCharacter(
-        character: string
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        writeCharacter(character)
-    }
-
-    //% blockId=mt_editor_input_text
-    //% block="input text $value"
-    //% value.defl="Hello"
-    //% group="Keyboard" weight=95
-    export function inputText(
-        value: string
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        for (let i = 0; i < value.length; i++) {
-
-            if (!writeCharacter(value.charAt(i))) {
-                break
-            }
-        }
-    }
-
-    //% blockId=mt_editor_command
-    //% block="execute command $command"
-    //% group="Keyboard" weight=94
-    export function execute(
-        command: MTCommand
-    ): void {
+    /**
+     * Executes an editor command.
+     */
+    //% block="execute command %command"
+    //% group="Easy operation"
+    //% weight=95
+    export function execute(command: MTCommand): void {
 
         ensureInitialized()
 
@@ -791,17 +714,25 @@ namespace multitapEditor {
                 moveCursor(1)
                 break
 
+            case MTCommand.Up:
+                moveCursor(-windowWidth)
+                break
+
+            case MTCommand.Down:
+                moveCursor(windowWidth)
+                break
+
             case MTCommand.Home:
                 setCursor(0)
                 break
 
             case MTCommand.End:
-                commitPending()
+                confirm()
                 setCursor(content.length)
                 break
 
             case MTCommand.Confirm:
-                commitPending()
+                confirm()
                 break
 
             case MTCommand.Delete:
@@ -821,51 +752,310 @@ namespace multitapEditor {
                 break
 
             case MTCommand.ChangeCase:
-                shortPress(MTKey.Hash)
+                changeCaseInternal()
                 break
 
             case MTCommand.ChangeEditMode:
 
-                commitPending()
-
                 if (editMode == MTEditMode.Insert) {
 
-                    editMode = MTEditMode.Overwrite
+                    setEditMode(MTEditMode.Overwrite)
 
                 } else {
 
-                    editMode = MTEditMode.Insert
+                    setEditMode(MTEditMode.Insert)
                 }
-
-                emit(4)
 
                 break
 
             case MTCommand.Clear:
                 clear()
                 break
-
-            case MTCommand.Up:
-                moveCursor(-windowWidth)
-                break
-
-            case MTCommand.Down:
-                moveCursor(windowWidth)
-                break
         }
+    }
+
+    // ========================================
+    // MULTITAP KEYBOARD
+    // ========================================
+
+    /**
+     * Selects lowercase, uppercase or numeric mode.
+     */
+    //% block="set input mode %mode"
+    //% group="Multi-tap keyboard"
+    //% weight=90
+    export function setInputMode(mode: MTInputMode): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        inputMode = mode
+
+        emitPreviewChanged()
+    }
+
+    /**
+     * Returns the current input mode.
+     */
+    //% block="get input mode"
+    //% group="Multi-tap keyboard"
+    //% weight=89
+    export function getInputMode(): MTInputMode {
+
+        ensureInitialized()
+
+        return inputMode
+    }
+
+    /**
+     * Confirms the current pending character.
+     */
+    //% block="confirm character"
+    //% group="Multi-tap keyboard"
+    //% weight=88
+    export function confirm(): void {
+
+        ensureInitialized()
+
+        commitPending()
+    }
+
+    /**
+     * Cancels the pending character.
+     */
+    //% block="cancel character"
+    //% group="Multi-tap keyboard"
+    //% weight=87
+    export function cancelCharacter(): void {
+
+        ensureInitialized()
+
+        cancelPendingInternal()
+    }
+
+    // ========================================
+    // TEXT EDITING
+    // ========================================
+
+    /**
+     * Inserts text at the cursor.
+     */
+    //% block="input text %text"
+    //% text.defl="Hello"
+    //% group="Text editing"
+    //% weight=90
+    export function inputText(text: string): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        for (let i = 0; i < text.length; i++) {
+
+            if (!writeCharacter(text.charAt(i))) {
+                break
+            }
+        }
+    }
+
+    /**
+     * Appends text at the end.
+     */
+    //% block="append text %text"
+    //% text.defl="Hello"
+    //% group="Text editing"
+    //% weight=89
+    export function appendText(text: string): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        cursor = content.length
+
+        updateWindow()
+
+        emitCursorMoved()
+        emitPreviewChanged()
+
+        inputText(text)
+    }
+
+    /**
+     * Returns the confirmed text length.
+     */
+    //% block="get text length"
+    //% group="Text editing"
+    //% weight=88
+    export function getLength(): number {
+
+        ensureInitialized()
+
+        processTimers()
+
+        return content.length
+    }
+
+    /**
+     * Deletes the character at the cursor.
+     */
+    //% block="delete character"
+    //% group="Text editing"
+    //% weight=87
+    export function deleteCharacter(): void {
+
+        ensureInitialized()
+
+        if (pendingKey >= 0) {
+
+            cancelPendingInternal()
+            return
+        }
+
+        if (cursor >= content.length) {
+            return
+        }
+
+        content =
+            content.substr(0, cursor) +
+            content.substr(cursor + 1)
+
+        updateWindow()
+
+        emitTextChanged()
+        emitPreviewChanged()
+    }
+
+    /**
+     * Deletes the character before the cursor.
+     */
+    //% block="backspace"
+    //% group="Text editing"
+    //% weight=86
+    export function backspace(): void {
+
+        ensureInitialized()
+
+        if (pendingKey >= 0) {
+
+            cancelPendingInternal()
+            return
+        }
+
+        if (cursor <= 0) {
+            return
+        }
+
+        content =
+            content.substr(0, cursor - 1) +
+            content.substr(cursor)
+
+        cursor -= 1
+
+        updateWindow()
+
+        emitTextChanged()
+        emitCursorMoved()
+        emitPreviewChanged()
+    }
+
+    /**
+     * Replaces the character at the cursor.
+     */
+    //% block="replace character with %character"
+    //% character.defl="A"
+    //% group="Text editing"
+    //% weight=85
+    export function replaceCharacter(character: string): void {
+
+        ensureInitialized()
+
+        if (character.length == 0) {
+            return
+        }
+
+        cancelPendingInternal()
+
+        character = character.charAt(0)
+
+        if (cursor < content.length) {
+
+            content =
+                content.substr(0, cursor) +
+                character +
+                content.substr(cursor + 1)
+
+        } else {
+
+            if (content.length >= maxLength) {
+                return
+            }
+
+            content += character
+        }
+
+        updateWindow()
+
+        emitTextChanged()
+        emitPreviewChanged()
+    }
+
+    /**
+     * Selects insert or overwrite mode.
+     */
+    //% block="set edit mode %mode"
+    //% group="Text editing"
+    //% weight=84
+    export function setEditMode(mode: MTEditMode): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        editMode = mode
+
+        emitPreviewChanged()
+    }
+
+    /**
+     * Returns the current edit mode.
+     */
+    //% block="get edit mode"
+    //% group="Text editing"
+    //% weight=83
+    export function getEditMode(): MTEditMode {
+
+        ensureInitialized()
+
+        return editMode
+    }
+
+    /**
+     * Returns the last confirmed character.
+     */
+    //% block="get last confirmed character"
+    //% group="Text editing"
+    //% weight=82
+    export function getLastConfirmedCharacter(): string {
+
+        ensureInitialized()
+
+        return lastConfirmed
     }
 
     // ========================================
     // CURSOR
     // ========================================
 
-    //% blockId=mt_editor_move_cursor
-    //% block="move cursor by $steps characters"
-    //% steps.defl=1
-    //% group="Cursor" weight=100
-    export function moveCursor(
-        steps: number
-    ): void {
+    /**
+     * Moves the cursor by a relative amount.
+     */
+    //% block="move cursor by %amount"
+    //% amount.defl=1
+    //% group="Cursor"
+    //% weight=90
+    export function moveCursor(amount: number): void {
 
         ensureInitialized()
 
@@ -873,52 +1063,61 @@ namespace multitapEditor {
 
         commitPending()
 
-        cursor = limit(
-            previousPosition + steps,
-            0,
-            content.length
-        )
+        cursor = clampCursor(previousPosition + amount)
 
-        notifyCursor()
+        updateWindow()
+
+        emitCursorMoved()
+        emitPreviewChanged()
     }
 
-    //% blockId=mt_editor_set_cursor
-    //% block="set cursor position $position"
+    /**
+     * Sets the absolute cursor position.
+     */
+    //% block="set cursor position %position"
     //% position.defl=0
-    //% group="Cursor" weight=99
-    export function setCursor(
-        position: number
-    ): void {
+    //% group="Cursor"
+    //% weight=89
+    export function setCursor(position: number): void {
 
         ensureInitialized()
 
         commitPending()
 
-        cursor = limit(
-            position,
-            0,
-            content.length
-        )
+        cursor = clampCursor(position)
 
-        notifyCursor()
+        updateWindow()
+
+        emitCursorMoved()
+        emitPreviewChanged()
     }
 
-    //% blockId=mt_editor_get_cursor
-    //% block="cursor position"
-    //% group="Cursor" weight=98
+    /**
+     * Returns the cursor position.
+     */
+    //% block="get cursor position"
+    //% group="Cursor"
+    //% weight=88
     export function getCursor(): number {
 
         ensureInitialized()
 
+        processTimers()
+
         return cursor
     }
 
-    //% blockId=mt_editor_cursor_character
-    //% block="character at cursor"
-    //% group="Cursor" weight=97
+    /**
+     * Returns the character at the cursor.
+     */
+    //% block="get cursor character"
+    //% group="Cursor"
+    //% weight=87
     export function getCursorCharacter(): string {
 
         ensureInitialized()
+
+        processTimers()
 
         if (pendingKey >= 0) {
             return pendingChar
@@ -931,401 +1130,352 @@ namespace multitapEditor {
         return content.charAt(cursor)
     }
 
-    //% blockId=mt_editor_replace
-    //% block="replace character at cursor with $character"
-    //% character.defl="A"
-    //% group="Cursor" weight=96
-    export function replaceCharacter(
-        character: string
-    ): void {
+    /**
+     * Returns text before the cursor.
+     */
+    //% block="get text before cursor"
+    //% group="Cursor"
+    //% weight=86
+    export function getTextBeforeCursor(): string {
 
         ensureInitialized()
 
-        resetPending()
+        processTimers()
 
-        if (character.length == 0) {
-            return
-        }
-
-        if (cursor >= content.length) {
-
-            if (content.length >= maxLength) {
-                return
-            }
-
-            content += character.charAt(0)
-
-        } else {
-
-            content =
-                content.substr(0, cursor) +
-                character.charAt(0) +
-                content.substr(cursor + 1)
-        }
-
-        notifyText()
-
-        emit(4)
+        return previewInternal().substr(0, cursor)
     }
 
-    // ========================================
-    // TEXT
-    // ========================================
-
-    //% blockId=mt_editor_get_text
-    //% block="get text"
-    //% group="Text" weight=100
-    export function getText(): string {
-
-        ensureInitialized()
-
-        return content
-    }
-
-    //% blockId=mt_editor_set_text
-    //% block="set text $value"
-    //% value.defl="Hello"
-    //% group="Text" weight=99
-    export function setText(
-        value: string
-    ): void {
+    /**
+     * Returns text starting at the cursor.
+     */
+    //% block="get text after cursor"
+    //% group="Cursor"
+    //% weight=85
+    export function getTextAfterCursor(): string {
 
         ensureInitialized()
 
-        resetPending()
-        resetPressed()
+        processTimers()
 
-        content = value.substr(0, maxLength)
-
-        cursor = content.length
-
-        notifyText()
-        notifyCursor()
-
-        emit(4)
-    }
-
-    //% blockId=mt_editor_append
-    //% block="append text $value"
-    //% value.defl="ABC"
-    //% group="Text" weight=98
-    export function appendText(
-        value: string
-    ): void {
-
-        ensureInitialized()
-
-        commitPending()
-
-        cursor = content.length
-
-        inputText(value)
-    }
-
-    //% blockId=mt_editor_clear
-    //% block="clear text"
-    //% group="Text" weight=97
-    export function clear(): void {
-
-        ensureInitialized()
-
-        content = ""
-        cursor = 0
-        windowStart = 0
-        lastConfirmed = ""
-
-        resetPending()
-        resetPressed()
-
-        notifyText()
-        notifyCursor()
-
-        emit(4)
-    }
-
-    //% blockId=mt_editor_length
-    //% block="text length"
-    //% group="Text" weight=96
-    export function getLength(): number {
-
-        ensureInitialized()
-
-        return content.length
-    }
-
-    //% blockId=mt_editor_delete
-    //% block="delete character at cursor"
-    //% group="Text" weight=95
-    export function deleteCharacter(): void {
-
-        ensureInitialized()
-
-        if (pendingKey >= 0) {
-
-            resetPending()
-
-            emit(4)
-
-            return
-        }
-
-        if (cursor < content.length) {
-
-            content =
-                content.substr(0, cursor) +
-                content.substr(cursor + 1)
-
-            notifyText()
-        }
-    }
-
-    //% blockId=mt_editor_backspace
-    //% block="delete character before cursor"
-    //% group="Text" weight=94
-    export function backspace(): void {
-
-        ensureInitialized()
-
-        if (pendingKey >= 0) {
-
-            resetPending()
-
-            emit(4)
-
-            return
-        }
-
-        if (cursor > 0) {
-
-            content =
-                content.substr(0, cursor - 1) +
-                content.substr(cursor)
-
-            cursor -= 1
-
-            notifyText()
-            notifyCursor()
-        }
-    }
-
-    //% blockId=mt_editor_confirm
-    //% block="confirm current character"
-    //% group="Text" weight=93
-    export function confirm(): void {
-
-        ensureInitialized()
-
-        commitPending()
+        return previewInternal().substr(cursor)
     }
 
     // ========================================
     // DISPLAY
     // ========================================
 
-    //% blockId=mt_editor_preview
-    //% block="get text with current character"
-    //% group="Display" weight=100
+    /**
+     * Returns text including the pending character.
+     */
+    //% block="get preview text"
+    //% group="Display"
+    //% weight=90
     export function getPreviewText(): string {
 
         ensureInitialized()
 
-        if (pendingKey < 0) {
-            return content
-        }
+        processTimers()
 
-        let nextPosition = cursor
-
-        if (
-            editMode == MTEditMode.Overwrite &&
-            cursor < content.length
-        ) {
-
-            nextPosition = cursor + 1
-        }
-
-        return content.substr(0, cursor) +
-            pendingChar +
-            content.substr(nextPosition)
+        return previewInternal()
     }
 
-    //% blockId=mt_editor_pending
-    //% block="current unconfirmed character"
-    //% group="Display" weight=99
+    /**
+     * Returns the pending character.
+     */
+    //% block="get pending character"
+    //% group="Display"
+    //% weight=89
     export function getPendingCharacter(): string {
 
         ensureInitialized()
 
+        processTimers()
+
         return pendingChar
     }
 
-    //% blockId=mt_editor_is_pending
-    //% block="character waiting for confirmation"
-    //% group="Display" weight=98
+    /**
+     * Checks whether a character is pending.
+     */
+    //% block="is character pending"
+    //% group="Display"
+    //% weight=88
     export function isPending(): boolean {
 
         ensureInitialized()
 
+        processTimers()
+
         return pendingKey >= 0
     }
 
-    //% blockId=mt_editor_window_width
-    //% block="set display width $width characters"
+    /**
+     * Sets the visible text window width.
+     */
+    //% block="set window width %width characters"
     //% width.defl=16
     //% width.min=1 width.max=256
-    //% group="Display" weight=97
-    export function setWindowWidth(
-        width: number
-    ): void {
+    //% group="Display"
+    //% weight=87
+    export function setWindowWidth(width: number): void {
 
         ensureInitialized()
 
-        windowWidth = limit(width, 1, 256)
+        width = Math.floor(width)
+
+        if (width < 1) {
+            width = 1
+        }
+
+        if (width > 256) {
+            width = 256
+        }
+
+        windowWidth = width
 
         updateWindow()
 
-        emit(4)
+        emitPreviewChanged()
     }
 
-    //% blockId=mt_editor_visible_text
-    //% block="visible text"
-    //% group="Display" weight=96
+    /**
+     * Returns the visible part of the text.
+     */
+    //% block="get visible text"
+    //% group="Display"
+    //% weight=86
     export function getVisibleText(): string {
 
         ensureInitialized()
 
+        processTimers()
+
         updateWindow()
 
-        return getPreviewText().substr(
+        return previewInternal().substr(
             windowStart,
             windowWidth
         )
     }
 
-    //% blockId=mt_editor_visible_cursor
-    //% block="visible cursor position"
-    //% group="Display" weight=95
+    /**
+     * Returns the cursor position in the window.
+     */
+    //% block="get visible cursor"
+    //% group="Display"
+    //% weight=85
     export function getVisibleCursor(): number {
 
         ensureInitialized()
+
+        processTimers()
 
         updateWindow()
 
         return cursor - windowStart
     }
 
-    //% blockId=mt_editor_window_start
-    //% block="visible text start position"
-    //% group="Display" weight=94
+    /**
+     * Returns the start position of the window.
+     */
+    //% block="get window start"
+    //% group="Display"
+    //% weight=84
     export function getWindowStart(): number {
 
         ensureInitialized()
+
+        processTimers()
 
         updateWindow()
 
         return windowStart
     }
 
-    //% blockId=mt_editor_before_cursor
-    //% block="text before cursor"
-    //% group="Display" weight=93
-    export function getTextBeforeCursor(): string {
-
-        ensureInitialized()
-
-        return getPreviewText().substr(
-            0,
-            cursor
-        )
-    }
-
-    //% blockId=mt_editor_after_cursor
-    //% block="text after cursor"
-    //% group="Display" weight=92
-    export function getTextAfterCursor(): string {
-
-        ensureInitialized()
-
-        return getPreviewText().substr(
-            cursor + 1
-        )
-    }
-
     // ========================================
-    // EVENTS
+    // PUBLIC EVENTS
     // ========================================
 
-    //% blockId=mt_editor_on_text
+    /**
+     * Runs when confirmed text changes.
+     */
     //% block="on text changed"
-    //% group="Events" weight=100
+    //% group="Events"
+    //% weight=90
     export function onTextChanged(
         handler: () => void
     ): void {
 
         ensureInitialized()
 
-        control.onEvent(
-            29700,
-            1,
-            handler
-        )
+        control.onEvent(29700, 1, handler)
     }
 
-    //% blockId=mt_editor_on_cursor
+    /**
+     * Runs when the cursor moves.
+     */
     //% block="on cursor moved"
-    //% group="Events" weight=99
+    //% group="Events"
+    //% weight=89
     export function onCursorMoved(
         handler: () => void
     ): void {
 
         ensureInitialized()
 
-        control.onEvent(
-            29700,
-            2,
-            handler
-        )
+        control.onEvent(29700, 2, handler)
     }
 
-    //% blockId=mt_editor_on_confirm
+    /**
+     * Runs when a character is confirmed.
+     */
     //% block="on character confirmed"
-    //% group="Events" weight=98
+    //% group="Events"
+    //% weight=88
     export function onCharacterConfirmed(
         handler: () => void
     ): void {
 
         ensureInitialized()
 
-        control.onEvent(
-            29700,
-            3,
-            handler
-        )
+        control.onEvent(29700, 3, handler)
     }
 
-    //% blockId=mt_editor_on_preview
+    /**
+     * Runs when the text preview changes.
+     */
     //% block="on preview changed"
-    //% group="Events" weight=97
+    //% group="Events"
+    //% weight=87
     export function onPreviewChanged(
         handler: () => void
     ): void {
 
         ensureInitialized()
 
-        control.onEvent(
-            29700,
-            4,
-            handler
-        )
+        control.onEvent(29700, 4, handler)
     }
 
     // ========================================
-    // ADVANCED
+    // ADVANCED SETTINGS
     // ========================================
 
-    //% blockId=mt_editor_map
-    //% block="assign characters $characters to key $key"
-    //% characters.defl="abcąć2"
-    //% group="Advanced" weight=100
+    /**
+     * Resets the editor and all settings.
+     */
+    //% block="initialize text editor"
+    //% group="Advanced"
+    //% weight=100
+    export function init(): void {
+
+        initializeVariables()
+
+        startWorker()
+
+        emitTextChanged()
+        emitCursorMoved()
+        emitPreviewChanged()
+    }
+
+    /**
+     * Sets the automatic confirmation time.
+     */
+    //% block="set confirmation time %milliseconds ms"
+    //% milliseconds.defl=1000
+    //% milliseconds.min=100
+    //% milliseconds.max=10000
+    //% group="Advanced"
+    //% weight=99
+    export function setConfirmTime(
+        milliseconds: number
+    ): void {
+
+        ensureInitialized()
+
+        if (milliseconds < 100) {
+            milliseconds = 100
+        }
+
+        if (milliseconds > 10000) {
+            milliseconds = 10000
+        }
+
+        confirmTime = Math.floor(milliseconds)
+    }
+
+    /**
+     * Sets the long press time.
+     */
+    //% block="set hold time %milliseconds ms"
+    //% milliseconds.defl=600
+    //% milliseconds.min=100
+    //% milliseconds.max=10000
+    //% group="Advanced"
+    //% weight=98
+    export function setHoldTime(
+        milliseconds: number
+    ): void {
+
+        ensureInitialized()
+
+        if (milliseconds < 100) {
+            milliseconds = 100
+        }
+
+        if (milliseconds > 10000) {
+            milliseconds = 10000
+        }
+
+        holdTime = Math.floor(milliseconds)
+    }
+
+    /**
+     * Sets the maximum text length.
+     */
+    //% block="set maximum text length %length"
+    //% length.defl=1024
+    //% length.min=1 length.max=8192
+    //% group="Advanced"
+    //% weight=97
+    export function setMaxLength(length: number): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        length = Math.floor(length)
+
+        if (length < 1) {
+            length = 1
+        }
+
+        if (length > 8192) {
+            length = 8192
+        }
+
+        maxLength = length
+
+        if (content.length > maxLength) {
+
+            content = content.substr(0, maxLength)
+
+            cursor = clampCursor(cursor)
+
+            updateWindow()
+
+            emitTextChanged()
+            emitCursorMoved()
+            emitPreviewChanged()
+        }
+    }
+
+    /**
+     * Changes the characters assigned to a key.
+     */
+    //% block="set key %key characters %characters"
+    //% characters.defl="abc2"
+    //% group="Advanced"
+    //% weight=96
     export function setKeyCharacters(
         key: MTKey,
         characters: string
@@ -1333,80 +1483,168 @@ namespace multitapEditor {
 
         ensureInitialized()
 
+        if (!validKey(key)) {
+            return
+        }
+
+        if (characters.length == 0) {
+            return
+        }
+
         commitPending()
 
-        if (key >= 0 && key <= 10) {
-
-            keyMap[key] = characters
-        }
+        keyMap[key] = characters
     }
 
-    //% blockId=mt_editor_get_map
-    //% block="characters assigned to key $key"
-    //% group="Advanced" weight=99
+    /**
+     * Returns the characters assigned to a key.
+     */
+    //% block="get key %key characters"
+    //% group="Advanced"
+    //% weight=95
     export function getKeyCharacters(
         key: MTKey
     ): string {
 
         ensureInitialized()
 
-        if (key >= 0 && key < keyMap.length) {
-
-            return keyMap[key]
+        if (!validKey(key)) {
+            return ""
         }
 
-        return ""
+        return keyMap[key]
     }
 
-    //% blockId=mt_editor_get_input_mode
-    //% block="current input mode"
-    //% group="Advanced" weight=98
-    export function getInputMode(): MTInputMode {
+    // ========================================
+    // ADVANCED KEYBOARD CONTROL
+    // ========================================
+
+    /**
+     * Reports that a physical key was pressed.
+     */
+    //% block="key down %key"
+    //% group="Advanced"
+    //% weight=90
+    export function keyDown(key: MTKey): void {
 
         ensureInitialized()
 
-        return inputMode
+        if (!validKey(key)) {
+            return
+        }
+
+        if (pressedKey == key) {
+            return
+        }
+
+        if (pressedKey >= 0) {
+            keyUp(pressedKey)
+        }
+
+        processTimers()
+
+        if (pendingKey >= 0 &&
+            pendingKey != key) {
+
+            commitPending()
+        }
+
+        pressedKey = key
+
+        pressedTime = input.runningTime()
+
+        holdHandled = false
     }
 
-    //% blockId=mt_editor_get_edit_mode
-    //% block="current edit mode"
-    //% group="Advanced" weight=97
-    export function getEditMode(): MTEditMode {
+    /**
+     * Reports that a physical key was released.
+     */
+    //% block="key up %key"
+    //% group="Advanced"
+    //% weight=89
+    export function keyUp(key: MTKey): void {
 
         ensureInitialized()
 
-        return editMode
+        if (pressedKey != key) {
+            return
+        }
+
+        processTimers()
+
+        let wasHeld = holdHandled
+
+        pressedKey = -1
+        pressedTime = 0
+        holdHandled = false
+
+        if (!wasHeld) {
+            shortPress(key)
+        }
     }
 
-    //% blockId=mt_editor_last_character
-    //% block="last confirmed character"
-    //% group="Advanced" weight=96
-    export function getLastConfirmedCharacter(): string {
+    /**
+     * Simulates a short key press.
+     */
+    //% block="short press key %key"
+    //% group="Advanced"
+    //% weight=88
+    export function tap(key: MTKey): void {
 
         ensureInitialized()
 
-        return lastConfirmed
+        processTimers()
+
+        shortPress(key)
     }
 
-    //% blockId=mt_editor_cancel
-    //% block="cancel current character"
-    //% group="Advanced" weight=95
-    export function cancelCharacter(): void {
+    /**
+     * Simulates a long key press.
+     */
+    //% block="long press key %key"
+    //% group="Advanced"
+    //% weight=87
+    export function hold(key: MTKey): void {
 
         ensureInitialized()
 
-        resetPending()
+        processTimers()
 
-        emit(4)
+        longPress(key)
     }
 
-    //% blockId=mt_editor_update
+    /**
+     * Inserts a single character.
+     */
+    //% block="input character %character"
+    //% character.defl="A"
+    //% group="Advanced"
+    //% weight=86
+    export function inputCharacter(
+        character: string
+    ): void {
+
+        ensureInitialized()
+
+        commitPending()
+
+        if (character.length > 0) {
+            writeCharacter(character.charAt(0))
+        }
+    }
+
+    /**
+     * Manually updates the editor timers.
+     */
     //% block="update text editor"
-    //% group="Advanced" weight=94
+    //% group="Advanced"
+    //% weight=80
     export function update(): void {
 
         ensureInitialized()
 
         processTimers()
+
+        updateWindow()
     }
 }

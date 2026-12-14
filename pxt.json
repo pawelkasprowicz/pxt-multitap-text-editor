@@ -4,7 +4,8 @@
     "description": "Universal text editor for micro:bit with Nokia-style multi-tap and QWERTY keyboard input.",
     "license": "MIT",
     "dependencies": {
-        "core": "*"
+        "core": "*",
+        "microphone": "*"
     },
     "files": [
         "main.blocks",
@@ -16,9 +17,13 @@
     "testFiles": [
         "test.ts"
     ],
+    "public": true,
+    "targetVersions": {
+        "target": "9.0.13",
+        "targetId": "microbit"
+    },
     "supportedTargets": [
         "microbit"
     ],
-    "public": true,
     "preferredEditor": "tsprj"
 }

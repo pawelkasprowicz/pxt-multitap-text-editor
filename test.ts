@@ -1,4 +1,3 @@
-// tu są testy; nie będzie to kompilowane, gdy ten pakiet będzie używany jako rozszerzenie.
 
 serial.redirectToUSB()
 serial.setBaudRate(BaudRate.BaudRate115200)
